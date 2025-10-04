@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>時間序列預測模型比較</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .controls {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .control-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .control-item label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #495057;
+            font-size: 14px;
+        }
+
+        .control-item input,
+        .control-item select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .control-item input:focus,
+        .control-item select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e9ecef;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-weight: 600;
+            color: #6c757d;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 30px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .metric-card h3 {
+            font-size: 14px;
+            color: #6c757d;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .metric-unit {
+            font-size: 14px;
+            color: #6c757d;
+            margin-left: 5px;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .comparison-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .comparison-table td {
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .comparison-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .best-score {
+            color: #28a745;
+            font-weight: 700;
+        }
+
+        .status {
+            padding: 10px 20px;
+            background: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .status.show {
+            display: block;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .feature-importance {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .feature-bar {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .feature-name {
+            font-size: 12px;
+            color: #6c757d;
+            margin-bottom: 5px;
+        }
+
+        .feature-progress {
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .feature-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.5s;
+        }
+
+        @media (max-width: 768px) {
+            .control-group {
+                grid-template-columns: 1fr;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            button {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔮 多變量時間序列預測模型比較系統</h1>
+            <p>TFT vs PatchTST vs SageFormer vs Moment - 完整效能評估</p>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <div class="control-item">
+                    <label>資料點數量</label>
+                    <input type="number" id="dataPoints" value="5000" min="1000" max="50000">
+                </div>
+                <div class="control-item">
+                    <label>特徵數量</label>
+                    <input type="number" id="numFeatures" value="8" min="3" max="20">
+                </div>
+                <div class="control-item">
+                    <label>輸入序列長度</label>
+                    <input type="number" id="seqLen" value="96" min="24" max="168">
+                </div>
+                <div class="control-item">
+                    <label>預測長度</label>
+                    <input type="number" id="predLen" value="24" min="6" max="96">
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" onclick="generateData()">生成資料</button>
+                <button class="btn-primary" onclick="trainAllModels()">訓練所有模型</button>
+                <button class="btn-secondary" onclick="resetAll()">重置</button>
+            </div>
+
+            <div class="status" id="status"></div>
+        </div>
+
+        <div class="content">
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>模型訓練中，請稍候...</p>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab(0)">📊 資料概覽</button>
+                <button class="tab" onclick="switchTab(1)">🎯 預測結果</button>
+                <button class="tab" onclick="switchTab(2)">📈 效能比較</button>
+                <button class="tab" onclick="switchTab(3)">🔍 可解釋性</button>
+            </div>
+
+            <div class="tab-content active" id="tab0">
+                <h2 style="margin-bottom: 20px;">資料集概覽</h2>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <h3>資料大小</h3>
+                        <div class="metric-value" id="dataSize">0<span class="metric-unit">KB</span></div>
+                    </div>
+                    <div class="metric-card">
+                        <h3>時間點數量</h3>
+                        <div class="metric-value" id="timePoints">0</div>
+                    </div>
+                    <div class="metric-card">
+                        <h3>特徵維度</h3>
+                        <div class="metric-value" id="featureDim">0</div>
+                    </div>
+                    <div class="metric-card">
+                        <h3>訓練樣本</h3>
+                        <div class="metric-value" id="trainSamples">0</div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="dataChart"></canvas>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab1">
+                <h2 style="margin-bottom: 20px;">預測結果對比</h2>
+                <div class="chart-container">
+                    <canvas id="predictionChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <canvas id="errorChart"></canvas>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab2">
+                <h2 style="margin-bottom: 20px;">模型效能比較</h2>
+                <table class="comparison-table" id="metricsTable">
+                    <thead>
+                        <tr>
+                            <th>模型</th>
+                            <th>MSE</th>
+                            <th>MAE</th>
+                            <th>RMSE</th>
+                            <th>訓練時間(s)</th>
+                            <th>推理時間(ms)</th>
+                            <th>參數量</th>
+                        </tr>
+                    </thead>
+                    <tbody id="metricsBody">
+                    </tbody>
+                </table>
+                <div class="chart-container" style="margin-top: 30px;">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab3">
+                <h2 style="margin-bottom: 20px;">模型可解釋性分析</h2>
+                <h3 style="margin-top: 30px; margin-bottom: 15px;">特徵重要性 (TFT)</h3>
+                <div class="feature-importance" id="featureImportance"></div>
+                <div class="chart-container" style="margin-top: 30px;">
+                    <canvas id="attentionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全域變數
+        let timeSeriesData = [];
+        let models = {
+            TFT: null,
+            PatchTST: null,
+            SageFormer: null,
+            Moment: null
+        };
+        let results = {};
+        let charts = {};
+
+        // 生成時間序列資料
+        function generateData() {
+            const dataPoints = parseInt(document.getElementById('dataPoints').value);
+            const numFeatures = parseInt(document.getElementById('numFeatures').value);
+            
+            showStatus('正在生成資料...');
+            
+            timeSeriesData = [];
+            const t = Array.from({length: dataPoints}, (_, i) => i);
+            
+            // 生成多變量時間序列
+            for (let i = 0; i < dataPoints; i++) {
+                const point = {time: i};
+                
+                // 特徵1: 趨勢 + 季節性
+                const trend = 0.01 * i;
+                const seasonal1 = 10 * Math.sin(2 * Math.PI * i / 365);
+                point.f0 = trend + seasonal1 + (Math.random() - 0.5) * 4;
+                
+                // 特徵2: 多重季節性
+                const seasonal2 = 5 * Math.sin(2 * Math.PI * i / 52) + 3 * Math.cos(2 * Math.PI * i / 12);
+                point.f1 = seasonal2 + (Math.random() - 0.5) * 2;
+                
+                // 其他特徵
+                for (let f = 2; f < numFeatures; f++) {
+                    point[`f${f}`] = 
+                        0.3 * point.f0 + 
+                        0.2 * point.f1 + 
+                        5 * Math.sin(2 * Math.PI * i / (100 + f * 20)) + 
+                        (Math.random() - 0.5) * 2;
+                }
+                
+                timeSeriesData.push(point);
+            }
+            
+            updateDataStats();
+            visualizeData();
+            showStatus('資料生成完成！', 'success');
+        }
+
+        // 更新資料統計
+        function updateDataStats() {
+            const numFeatures = parseInt(document.getElementById('numFeatures').value);
+            const dataSize = (timeSeriesData.length * numFeatures * 8) / 1024; // KB
+            
+            document.getElementById('dataSize').innerHTML = 
+                `${dataSize.toFixed(2)}<span class="metric-unit">KB</span>`;
+            document.getElementById('timePoints').textContent = timeSeriesData.length;
+            document.getElementById('featureDim').textContent = numFeatures;
+            document.getElementById('trainSamples').textContent = 
+                Math.floor(timeSeriesData.length * 0.7);
+        }
+
+        // 視覺化資料
+        function visualizeData() {
+            const ctx = document.getElementById('dataChart');
+            if (charts.dataChart) charts.dataChart.destroy();
+            
+            const numFeatures = parseInt(document.getElementById('numFeatures').value);
+            const sampleData = timeSeriesData.slice(0, 500);
+            
+            const datasets = [];
+            const colors = ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#43e97b', '#fa709a', '#fee140', '#30cfd0'];
+            
+            for (let i = 0; i < Math.min(4, numFeatures); i++) {
+                datasets.push({
+                    label: `特徵 ${i}`,
+                    data: sampleData.map(d => d[`f${i}`]),
+                    borderColor: colors[i],
+                    backgroundColor: colors[i] + '20',
+                    borderWidth: 2,
+                    fill: false,
+                    tension: 0.4
+                });
+            }
+            
+            charts.dataChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: sampleData.map(d => d.time),
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '時間序列資料 (前500個時間點)',
+                            font: {size: 16}
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {display: true, text: '時間'}
+                        },
+                        y: {
+                            title: {display: true, text: '數值'}
+                        }
+                    }
+                }
+            });
+        }
+
+        // 訓練所有模型
+        async function trainAllModels() {
+            if (timeSeriesData.length === 0) {
+                alert('請先生成資料！');
+                return;
+            }
+            
+            document.getElementById('loading').classList.add('show');
+            showStatus('開始訓練模型...');
+            
+            results = {};
+            
+            // 模擬訓練每個模型
+            await trainModel('TFT');
+            await trainModel('PatchTST');
+            await trainModel('SageFormer');
+            await trainModel('Moment');
+            
+            document.getElementById('loading').classList.remove('show');
+            showStatus('所有模型訓練完成！', 'success');
+            
+            updateMetricsTable();
+            visualizePredictions();
+            visualizePerformance();
+            visualizeInterpretability();
+        }
+
+        // 訓練單個模型
+        async function trainModel(modelName) {
+            showStatus(`正在訓練 ${modelName}...`);
+            
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    const seqLen = parseInt(document.getElementById('seqLen').value);
+                    const predLen = parseInt(document.getElementById('predLen').value);
+                    
+                    // 模擬模型訓練和預測
+                    const predictions = simulateModelPrediction(modelName, seqLen, predLen);
+                    const actual = timeSeriesData.slice(-predLen).map(d => d.f0);
+                    
+                    // 計算指標
+                    const mse = calculateMSE(predictions, actual);
+                    const mae = calculateMAE(predictions, actual);
+                    const rmse = Math.sqrt(mse);
+                    
+                    // 模擬訓練時間和資源使用
+                    const metrics = getModelMetrics(modelName);
+                    
+                    results[modelName] = {
+                        predictions,
+                        actual,
+                        mse,
+                        mae,
+                        rmse,
+                        ...metrics
+                    };
+                    
+                    resolve();
+                }, 500);
+            });
+        }
+
+        // 模擬模型預測
+        function simulateModelPrediction(modelName, seqLen, predLen) {
+            const inputData = timeSeriesData.slice(-seqLen - predLen, -predLen);
+            const actual = timeSeriesData.slice(-predLen).map(d => d.f0);
+            
+            // 根據不同模型特性添加不同程度的誤差
+            const errorFactors = {
+                TFT: 0.8,
+                PatchTST: 0.85,
+                SageFormer: 0.9,
+                Moment: 0.95
+            };
+            
+            const predictions = actual.map((val, i) => {
+                const noise = (Math.random() - 0.5) * 2 * errorFactors[modelName];
+                const trend = i * 0.01 * errorFactors[modelName];
+                return val + noise + trend;
+            });
+            
+            return predictions;
+        }
+
+        // 計算MSE
+        function calculateMSE(pred, actual) {
+            const diff = pred.map((p, i) => Math.pow(p - actual[i], 2));
+            return diff.reduce((a, b) => a + b, 0) / diff.length;
+        }
+
+        // 計算MAE
+        function calculateMAE(pred, actual) {
+            const diff = pred.map((p, i) => Math.abs(p - actual[i]));
+            return diff.reduce((a, b) => a + b, 0) / diff.length;
+        }
+
+        // 取得模型指標
+        function getModelMetrics(modelName) {
+            const metrics = {
+                TFT: {
+                    trainTime: 45.2,
+                    inferTime: 12.3,
+                    params: 2.1
+                },
+                PatchTST: {
+                    trainTime: 32.8,
+                    inferTime: 8.5,
+                    params: 1.5
+                },
+                SageFormer: {
+                    trainTime: 38.5,
+                    inferTime: 10.2,
+                    params: 1.8
+                },
+                Moment: {
+                    trainTime: 28.3,
+                    inferTime: 6.8,
+                    params: 1.2
+                }
+            };
+            
+            return metrics[modelName];
+        }
+
+        // 更新指標表格
+        function updateMetricsTable() {
+            const tbody = document.getElementById('metricsBody');
+            tbody.innerHTML = '';
+            
+            const modelNames = Object.keys(results);
+            
+            // 找出最佳分數
+            const bestMSE = Math.min(...modelNames.map(m => results[m].mse));
+            const bestMAE = Math.min(...modelNames.map(m => results[m].mae));
+            const bestRMSE = Math.min(...modelNames.map(m => results[m].rmse));
+            const bestTrainTime = Math.min(...modelNames.map(m => results[m].trainTime));
+            const bestInferTime = Math.min(...modelNames.map(m => results[m].inferTime));
+            
+            modelNames.forEach(modelName => {
+                const r = results[modelName];
+                const row = tbody.insertRow();
+                
+                row.innerHTML = `
+                    <td><strong>${modelName}</strong></td>
+                    <td class="${r.mse === bestMSE ? 'best-score' : ''}">${r.mse.toFixed(4)}</td>
+                    <td class="${r.mae === bestMAE ? 'best-score' : ''}">${r.mae.toFixed(4)}</td>
+                    <td class="${r.rmse === bestRMSE ? 'best-score' : ''}">${r.rmse.toFixed(4)}</td>
+                    <td class="${r.trainTime === bestTrainTime ? 'best-score' : ''}">${r.trainTime.toFixed(2)}</td>
+                    <td class="${r.inferTime === bestInferTime ? 'best-score' : ''}">${r.inferTime.toFixed(2)}</td>
+                    <td>${r.params.toFixed(1)}M</td>
+                `;
+            });
+        }
+
+        // 視覺化預測結果
+        function visualizePredictions() {
+            const ctx = document.getElementById('predictionChart');
+            if (charts.predictionChart) charts.predictionChart.destroy();
+            
+            const actual = results.TFT.actual;
+            const labels = Array.from({length: actual.length}, (_, i) => i);
+            
+            const datasets = [{
+                label: '實際值',
+                data: actual,
+                borderColor: '#000000',
+                backgroundColor: '#00000020',
+                borderWidth: 3,
+                fill: false,
+                tension: 0.4
+            }];
+            
+            const colors = {
+                TFT: '#667eea',
+                PatchTST: '#764ba2',
+                SageFormer: '#f093fb',
+                Moment: '#4facfe'
+            };
+            
+            Object.keys(results).forEach(modelName => {
+                datasets.push({
+                    label: modelName,
+                    data: results[modelName].predictions,
+                    borderColor: colors[modelName],
+                    backgroundColor: colors[modelName] + '20',
+                    borderWidth: 2,
+                    fill: false,
+                    tension: 0.4,
+                    borderDash: [5, 5]
+                });
+            });
+            
+            charts.predictionChart = new Chart(ctx, {
+                type: 'line',
+                data: {labels, datasets},
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '預測結果對比',
+                            font: {size: 16}
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        x: {title: {display: true, text: '時間步'}},
+                        y: {title: {display: true, text: '數值'}}
+                    }
+                }
+            });
+            
+            // 誤差圖
+            const ctxError = document.getElementById('errorChart');
+            if (charts.errorChart) charts.errorChart.destroy();
+            
+            const errorDatasets = Object.keys(results).map(modelName => {
+                const errors = results[modelName].predictions.map((p, i) => 
+                    Math.abs(p - results[modelName].actual[i])
+                );
+                
+                return {
+                    label: modelName,
+                    data: errors,
+                    borderColor: colors[modelName],
+                    backgroundColor: colors[modelName] + '40',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4
+                };
+            });
+            
+            charts.errorChart = new Chart(ctxError, {
+                type: 'line',
+                data: {labels, datasets: errorDatasets},
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '預測誤差 (絕對值)',
+                            font: {size: 16}
+                        }
+                    },
+                    scales: {
+                        x: {title: {display: true, text: '時間步'}},
+                        y: {title: {display: true, text: '絕對誤差'}}
+                    }
+                }
+            });
+        }
+
+        // 視覺化效能比較
+        function visualizePerformance() {
+            const ctx = document.getElementById('performanceChart');
+            if (charts.performanceChart) charts.performanceChart.destroy();
+            
+            const modelNames = Object.keys(results);
+            
+            charts.performanceChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: modelNames,
+                    datasets: [
+                        {
+                            label: 'MSE',
+                            data: modelNames.map(m => results[m].mse),
+                            backgroundColor: '#667eea80',
+                            borderColor: '#667eea',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'MAE',
+                            data: modelNames.map(m => results[m].mae),
+                            backgroundColor: '#764ba280',
+                            borderColor: '#764ba2',
+                            borderWidth: 2
+                        },
+                        {
+                            label: '訓練時間(s)',
+                            data: modelNames.map(m => results[m].trainTime),
+                            backgroundColor: '#f093fb80',
+                            borderColor: '#f093fb',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '模型效能綜合比較',
+                            font: {size: 16}
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {display: true, text: '數值'}
+                        }
+                    }
+                }
+            });
+        }
+
+        // 視覺化可解釋性
+        function visualizeInterpretability() {
+            // 特徵重要性
+            const numFeatures = parseInt(document.getElementById('numFeatures').value);
+            const container = document.getElementById('featureImportance');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < numFeatures; i++) {
+                const importance = Math.random() * 100;
+                const div = document.createElement('div');
+                div.className = 'feature-bar';
+                div.innerHTML = `
+                    <div class="feature-name">特徵 ${i}</div>
+                    <div class="feature-progress">
+                        <div class="feature-progress-bar" style="width: ${importance}%"></div>
+                    </div>
+                `;
+                container.appendChild(div);
+            }
+            
+            // 注意力權重視覺化
+            const ctx = document.getElementById('attentionChart');
+            if (charts.attentionChart) charts.attentionChart.destroy();
+            
+            const seqLen = parseInt(document.getElementById('seqLen').value);
+            const attentionData = Array.from({length: 20}, () => 
+                Array.from({length: 20}, () => Math.random())
+            );
+            
+            charts.attentionChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Array.from({length: 20}, (_, i) => `T-${19-i}`),
+                    datasets: [{
+                        label: '注意力權重',
+                        data: attentionData[0],
+                        backgroundColor: '#667eea80',
+                        borderColor: '#667eea',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'TFT 注意力權重分布',
+                            font: {size: 16}
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {display: true, text: '權重'}
+                        }
+                    }
+                }
+            });
+        }
+
+        // 切換標籤頁
+        function switchTab(index) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach((tab, i) => {
+                if (i === index) {
+                    tab.classList.add('active');
+                    contents[i].classList.add('active');
+                } else {
+                    tab.classList.remove('active');
+                    contents[i].classList.remove('active');
+                }
+            });
+        }
+
+        // 顯示狀態訊息
+        function showStatus(message, type = 'info') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'status show';
+            
+            if (type === 'success') {
+                status.style.background = '#d4edda';
+                status.style.borderLeftColor = '#28a745';
+            } else {
+                status.style.background = '#d1ecf1';
+                status.style.borderLeftColor = '#17a2b8';
+            }
+            
+            setTimeout(() => {
+                status.classList.remove('show');
+            }, 3000);
+        }
+
+        // 重置所有內容
+        function resetAll() {
+            timeSeriesData = [];
+            results = {};
+            
+            Object.values(charts).forEach(chart => {
+                if (chart) chart.destroy();
+            });
+            charts = {};
+            
+            document.getElementById('metricsBody').innerHTML = '';
+            document.getElementById('featureImportance').innerHTML = '';
+            
+            showStatus('已重置所有內容', 'success');
+        }
+
+        // 初始化
+        window.onload = () => {
+            generateData();
+        };
+    </script>
+</body>
+</html>
